@@ -1,0 +1,13 @@
+llm:
+  api_key: "e5d037d53cb94217935b9c264edd169d.91uTC4kv2Jz4UdDJ"
+  base_url: "https://open.bigmodel.cn/api/paas/v4"
+  model: "glm-5.1"
+  vision_model: "glm-4v-plus"
+
+chatbot:
+  api_url: "http://192.168.22.252:12345/bundle/stream"
+  user_id: "auto_test_mac_m2"
+  struc_properties_filter:
+    - "meta.semantic_info.intent"
+    - "data.bundle_list"
+  intent_prompt_path: "../../多意图判断prompt.txt"

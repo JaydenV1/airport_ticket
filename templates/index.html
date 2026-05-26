@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>测试工具</title>
+<style>
+/* ── Design Tokens ── */
+:root {
+  --bg: #f9fafb;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --sidebar-bg: #0f172a;
+  --sidebar-text: #94a3b8;
+  --sidebar-text-active: #f1f5f9;
+  --border: #e5e7eb;
+  --border-subtle: #f3f4f6;
+  --text: #111827;
+  --text-secondary: #6b7280;
+  --text-tertiary: #9ca3af;
+  --accent: #4f46e5;
+  --accent-light: #eef2ff;
+  --accent-hover: #4338ca;
+  --success: #059669;
+  --success-light: #ecfdf5;
+  --error: #dc2626;
+  --error-light: #fef2f2;
+  --warning: #d97706;
+  --warning-light: #fffbeb;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.05);
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,.08), 0 2px 4px -2px rgba(0,0,0,.04);
+  --transition: .15s cubic-bezier(.4,0,.2,1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  width: 260px;
+  min-height: 100vh;
+  background: var(--sidebar-bg);
+  padding: 28px 0;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 10;
+}
+
+.sidebar-brand {
+  padding: 0 24px 28px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  margin-bottom: 8px;
+}
+
+.sidebar-brand h1 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: -0.2px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-brand .brand-icon {
+  width: 28px;
+  height: 28px;
+  background: var(--accent);
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sidebar-brand .brand-icon svg {
+  width: 16px;
+  height: 16px;
+  color: #fff;
+}
+
+.sidebar-brand p {
+  font-size: 12px;
+  color: var(--sidebar-text);
+  margin-top: 4px;
+  padding-left: 38px;
+}
+
+.sidebar-steps {
+  padding: 16px 12px;
+  flex: 1;
+}
+
+.sidebar-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  cursor: default;
+  transition: background var(--transition);
+  position: relative;
+}
+
+.sidebar-step.active {
+  background: rgba(255,255,255,.06);
+}
+
+.sidebar-step.done .step-indicator {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.sidebar-step.active .step-indicator {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.sidebar-step.pending .step-indicator {
+  border-color: #334155;
+  background: transparent;
+}
+
+.step-indicator {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #334155;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+  transition: all var(--transition);
+}
+
+.step-indicator svg {
+  width: 12px;
+  height: 12px;
+  color: #fff;
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+
+.sidebar-step.done .step-indicator svg { opacity: 1; }
+.sidebar-step.active .step-indicator svg { opacity: 1; }
+
+.step-connector {
+  position: absolute;
+  left: 22px;
+  top: 34px;
+  width: 2px;
+  height: calc(100% - 24px);
+  background: #1e293b;
+}
+
+.sidebar-step:last-child .step-connector { display: none; }
+.sidebar-step.done .step-connector { background: var(--success); }
+
+.step-content { flex: 1; min-width: 0; }
+.step-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sidebar-text);
+  line-height: 1.3;
+}
+.sidebar-step.active .step-title,
+.sidebar-step.done .step-title { color: var(--sidebar-text-active); }
+
+.step-desc {
+  font-size: 11px;
+  color: #475569;
+  margin-top: 2px;
+}
+.sidebar-step.active .step-desc { color: var(--sidebar-text); }
+
+.sidebar-footer {
+  padding: 16px 24px;
+  border-top: 1px solid rgba(255,255,255,.06);
+}
+
+.sidebar-footer .stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.stat-item .stat-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #f1f5f9;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-item .stat-label {
+  font-size: 11px;
+  color: #475569;
+  margin-top: 1px;
+}
+
+/* ── Main Content ── */
+.main {
+  flex: 1;
+  margin-left: 260px;
+  padding: 32px 36px;
+  min-width: 0;
+}
+
+.section {
+  display: none;
+}
+
+.section.visible {
+  display: block;
+  animation: fadeUp .25s ease;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.section-header {
+  margin-bottom: 24px;
+}
+
+.section-header h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--text);
+}
+
+.section-header p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* ── Module Selection Cards ── */
+.module-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 8px;
+}
+
+.module-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 36px 28px;
+  cursor: pointer;
+  transition: all .2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.module-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(79,70,229,.03) 0%, transparent 60%);
+  pointer-events: none;
+  transition: background .2s ease;
+}
+
+.module-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.module-card:hover::before {
+  background: radial-gradient(circle at 50% 0%, rgba(79,70,229,.06) 0%, transparent 60%);
+}
+
+.module-card.selected {
+  border-color: var(--accent);
+  background: var(--accent-light);
+}
+
+.module-card.selected::before {
+  background: radial-gradient(circle at 50% 0%, rgba(79,70,229,.08) 0%, transparent 60%);
+}
+
+.module-card-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.module-card-icon.ocr-icon {
+  background: #eef2ff;
+}
+
+.module-card-icon.ocr-icon svg {
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}
+
+.module-card-icon.chatbot-icon {
+  background: #ecfdf5;
+}
+
+.module-card-icon.chatbot-icon svg {
+  width: 26px;
+  height: 26px;
+  color: var(--success);
+}
+
+.module-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.module-card p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.module-card .module-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  padding: 4px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--border-subtle);
+  color: var(--text-tertiary);
+  transition: all var(--transition);
+}
+
+.module-card.selected .module-tag {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+/* ── Upload Zone ── */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 56px 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s ease;
+  background: var(--surface);
+  position: relative;
+  overflow: hidden;
+}
+
+.upload-zone::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(79,70,229,.04) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.upload-zone:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.upload-zone.dragover {
+  border-color: var(--accent);
+  background: var(--accent-light);
+  transform: translateY(-1px);
+}
+
+.upload-zone.has-file {
+  border-style: solid;
+  border-color: var(--success);
+  background: var(--success-light);
+}
+
+.upload-zone input { display: none; }
+
+.upload-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  background: var(--accent-light);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.upload-icon svg {
+  width: 24px;
+  height: 24px;
+  color: var(--accent);
+}
+
+.upload-zone.has-file .upload-icon {
+  background: var(--success-light);
+}
+
+.upload-zone.has-file .upload-icon svg {
+  color: var(--success);
+}
+
+.upload-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.upload-hint {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  margin-top: 6px;
+}
+
+.upload-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.upload-meta span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ── Config Panel ── */
+.config-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-top: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.config-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+
+.config-header:hover { background: var(--bg); }
+
+.config-header h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.config-header .toggle-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--text-tertiary);
+  transition: transform var(--transition);
+}
+
+.config-card.collapsed .toggle-icon { transform: rotate(-90deg); }
+.config-card.collapsed .config-body { display: none; }
+
+.config-body { padding: 20px; }
+
+.config-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.config-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.config-field.full { grid-column: 1 / -1; }
+
+.text-input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  transition: all var(--transition);
+}
+
+.text-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79,70,229,.1);
+  background: var(--surface);
+}
+
+.text-input:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+  background: var(--border-subtle);
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.toggle-switch {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: #d1d5db;
+  border-radius: 100px;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+
+.toggle-slider::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border-radius: 50%;
+  top: 2px;
+  left: 2px;
+  transition: transform var(--transition);
+  box-shadow: 0 1px 2px rgba(0,0,0,.15);
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background: var(--accent);
+}
+
+.toggle-switch input:checked + .toggle-slider::after {
+  transform: translateX(16px);
+}
+
+.toggle-label {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.toggle-desc {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 1px;
+}
+
+/* ── Config info display ── */
+.config-info-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.config-info-item .info-label {
+  font-weight: 600;
+  color: var(--text);
+  min-width: 70px;
+}
+
+.config-info-item .info-value {
+  color: var(--text-secondary);
+}
+
+/* ── Buttons ── */
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 22px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn svg { width: 16px; height: 16px; }
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(79,70,229,.3);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  box-shadow: 0 2px 4px rgba(79,70,229,.3);
+  transform: translateY(-1px);
+}
+
+.btn-danger {
+  background: #fff;
+  color: var(--error);
+  border: 1px solid #fecaca;
+}
+.btn-danger:hover:not(:disabled) {
+  background: var(--error-light);
+  border-color: var(--error);
+}
+
+.btn-success {
+  background: var(--success);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(5,150,105,.3);
+}
+.btn-success:hover:not(:disabled) {
+  background: #047857;
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--border-subtle);
+  color: var(--text);
+}
+
+/* ── Progress ── */
+.progress-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  margin-top: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.progress-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.progress-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.progress-dot.running {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .3; }
+}
+
+.progress-dot.done { background: var(--success); animation: none; }
+.progress-dot.error { background: var(--error); animation: none; }
+
+.progress-count {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-bar {
+  height: 6px;
+  background: var(--border-subtle);
+  border-radius: 100px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 100px;
+  transition: width .4s cubic-bezier(.4,0,.2,1);
+  position: relative;
+}
+
+.progress-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.25), transparent);
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.progress-fill.done {
+  background: var(--success);
+}
+.progress-fill.done::after { animation: none; }
+
+.progress-fill.error { background: var(--error); }
+.progress-fill.error::after { animation: none; }
+
+/* ── Stats Row ── */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.stat-card {
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.stat-card .stat-val {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-card .stat-lbl {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: .3px;
+}
+
+.stat-card.accent .stat-val { color: var(--accent); }
+.stat-card.success .stat-val { color: var(--success); }
+.stat-card.error .stat-val { color: var(--error); }
+
+/* ── Error Banner ── */
+.error-banner {
+  background: var(--error-light);
+  border: 1px solid #fecaca;
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  font-size: 14px;
+  color: var(--error);
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.error-banner svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+/* ── Results Table ── */
+.results-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-top: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.results-toolbar {
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.results-toolbar h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.results-table-wrap {
+  overflow-x: auto;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  table-layout: fixed;
+}
+
+.results-table th {
+  background: #f8f9fb;
+  text-align: left;
+  padding: 12px 18px;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text-secondary);
+  letter-spacing: .3px;
+  border-bottom: 2px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.results-table th .resize-handle {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  background: transparent;
+  transition: background .15s;
+}
+
+.results-table th .resize-handle:hover,
+.results-table th .resize-handle:active {
+  background: var(--accent);
+  opacity: .4;
+}
+
+/* OCR table column widths */
+.results-table.ocr-table th:nth-child(1) { width: 50px; }
+.results-table.ocr-table th:nth-child(2) { width: 15%; }
+.results-table.ocr-table th:nth-child(3) { width: 12%; }
+.results-table.ocr-table th:nth-child(4) { width: 70px; }
+.results-table.ocr-table th:nth-child(5) { width: 22%; }
+.results-table.ocr-table th:nth-child(6) { width: 22%; }
+.results-table.ocr-table th:nth-child(7) { width: 70px; }
+.results-table.ocr-table th:nth-child(8) { width: 70px; }
+.results-table.ocr-table th:nth-child(9) { width: 70px; }
+.results-table.ocr-table th:nth-child(10) { width: 18%; }
+
+/* Chatbot table column widths */
+.results-table.chatbot-table th:nth-child(1) { width: 50px; }
+.results-table.chatbot-table th:nth-child(2) { width: 16%; }
+.results-table.chatbot-table th:nth-child(3) { width: 16%; }
+.results-table.chatbot-table th:nth-child(4) { width: 16%; }
+.results-table.chatbot-table th:nth-child(5) { width: 14%; }
+.results-table.chatbot-table th:nth-child(6) { width: 14%; }
+.results-table.chatbot-table th:nth-child(7) { width: 12%; }
+.results-table.chatbot-table th:nth-child(8) { width: 70px; }
+
+.results-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+  overflow: hidden;
+}
+
+.results-table tbody tr {
+  transition: background var(--transition);
+}
+
+.results-table tbody tr:hover {
+  background: #f8f9fb;
+}
+
+.row-num {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge svg { width: 12px; height: 12px; }
+
+.badge-success { background: #ecfdf5; color: #059669; }
+.badge-error { background: #fef2f2; color: #dc2626; }
+.badge-muted { background: #f3f4f6; color: #6b7280; }
+.badge-pass { background: #ecfdf5; color: #059669; }
+.badge-fail { background: #fef2f2; color: #dc2626; }
+.badge-warn { background: #fffbeb; color: #d97706; }
+
+.cell-response {
+  overflow-wrap: break-word;
+  word-break: break-word;
+  white-space: pre-wrap;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.cell-reason {
+  overflow-wrap: break-word;
+  word-break: break-word;
+  white-space: pre-wrap;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.cell-ocr {
+  overflow-wrap: break-word;
+  word-break: break-word;
+  white-space: pre-wrap;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  background: #f0fdf4;
+  padding: 6px 10px;
+  border-radius: 4px;
+}
+
+.cell-bundle {
+  overflow-wrap: break-word;
+  word-break: break-word;
+  white-space: pre-wrap;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  background: #eff6ff;
+  padding: 6px 10px;
+  border-radius: 4px;
+}
+
+.cell-mono {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 60px 24px;
+  color: var(--text-tertiary);
+}
+
+.empty-state svg {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 12px;
+  color: var(--border);
+}
+
+.empty-state p { font-size: 14px; }
+
+/* ── Phase Indicator ── */
+.phase-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.phase-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.4;
+  transition: all var(--transition);
+}
+
+.phase-step.active { opacity: 1; color: var(--accent); }
+.phase-step.done { opacity: 1; color: var(--success); }
+
+.phase-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: all var(--transition);
+}
+
+.phase-step.active .phase-dot { background: var(--accent); animation: pulse 1.5s ease-in-out infinite; }
+.phase-step.done .phase-dot { background: var(--success); animation: none; }
+
+.phase-connector {
+  flex: 1;
+  height: 2px;
+  background: var(--border);
+  transition: background var(--transition);
+}
+
+.phase-connector.done { background: var(--success); }
+
+/* ── Responsive ── */
+@media (max-width: 860px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; padding: 24px 20px; }
+  .module-cards { grid-template-columns: 1fr; }
+  .config-grid { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 560px) {
+  .stats-row { grid-template-columns: 1fr; }
+  .actions { flex-direction: column; }
+  .btn { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <h1>
+      <span class="brand-icon">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+      </span>
+      测试工具
+    </h1>
+    <p>批量测试与结果评判</p>
+  </div>
+
+  <div class="sidebar-steps">
+    <div class="sidebar-step active" id="step0">
+      <div class="step-indicator">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </div>
+      <div class="step-connector"></div>
+      <div class="step-content">
+        <div class="step-title">选择模块</div>
+        <div class="step-desc">选择功能模块</div>
+      </div>
+    </div>
+    <div class="sidebar-step pending" id="step1">
+      <div class="step-indicator">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"/></svg>
+      </div>
+      <div class="step-connector"></div>
+      <div class="step-content">
+        <div class="step-title">上传文件</div>
+        <div class="step-desc">选择 Excel 测试数据</div>
+      </div>
+    </div>
+    <div class="sidebar-step pending" id="step2">
+      <div class="step-indicator">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      </div>
+      <div class="step-connector"></div>
+      <div class="step-content">
+        <div class="step-title">配置参数</div>
+        <div class="step-desc">运行选项与参数</div>
+      </div>
+    </div>
+    <div class="sidebar-step pending" id="step3">
+      <div class="step-indicator">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      </div>
+      <div class="step-connector"></div>
+      <div class="step-content">
+        <div class="step-title">执行处理</div>
+        <div class="step-desc" id="step3Desc">OCR识别 + 接口测试评判</div>
+      </div>
+    </div>
+    <div class="sidebar-step pending" id="step4">
+      <div class="step-indicator">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      </div>
+      <div class="step-content">
+        <div class="step-title">下载结果</div>
+        <div class="step-desc">导出处理后的文件</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="stats">
+      <div class="stat-item">
+        <div class="stat-value" id="sidebarPass">-</div>
+        <div class="stat-label" id="sidebarPassLabel">通过</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="sidebarFail">-</div>
+        <div class="stat-label" id="sidebarFailLabel">不通过</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- Main Content -->
+<main class="main">
+
+  <!-- Step 0: Module Selection -->
+  <div class="section visible" id="sec0">
+    <div class="section-header">
+      <h2>选择功能模块</h2>
+      <p>选择要使用的测试模块，各模块功能独立运行</p>
+    </div>
+
+    <div class="module-cards">
+      <div class="module-card" id="cardOcr" data-module="ocr">
+        <div class="module-card-icon ocr-icon">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
+        </div>
+        <h3>OCR 识别模块</h3>
+        <p>上传机票图片 URL，调用视觉模型识别航班信息，并与接口回复进行比对评判</p>
+        <div class="module-tag">图片识别 + 接口评判</div>
+      </div>
+
+      <div class="module-card" id="cardChatbot" data-module="chatbot">
+        <div class="module-card-icon chatbot-icon">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+          </svg>
+        </div>
+        <h3>Chatbot 模块</h3>
+        <p>批量发送用户输入至 Chatbot 接口，获取 AI 回复、商品展示及意图原因</p>
+        <div class="module-tag">对话测试 + 意图分析</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 1: Upload -->
+  <div class="section" id="sec1">
+    <div class="section-header">
+      <h2 id="uploadTitle">上传测试文件</h2>
+      <p id="uploadDesc">选择包含测试数据的 Excel 文件，系统将读取其中的请求参数并逐行调用接口</p>
+    </div>
+
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-icon" id="uploadIconWrap">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" id="uploadIconSvg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+        </svg>
+      </div>
+      <div class="upload-label" id="uploadLabel">点击上传或拖拽文件到此处</div>
+      <div class="upload-hint" id="uploadHint">支持 .xlsx / .xls 格式</div>
+      <input type="file" id="fileInput" accept=".xlsx,.xls">
+    </div>
+
+    <div class="actions" id="actionsBar">
+      <button class="btn btn-ghost" id="btnBack0">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5m0 0l5-5m-5 5h12"/></svg>
+        返回
+      </button>
+      <button class="btn btn-primary" id="btnNext" disabled>
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+        下一步
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 2: Config -->
+  <div class="section" id="sec2">
+    <div class="section-header">
+      <h2>运行配置</h2>
+      <p>调整运行参数，或保持默认直接开始</p>
+    </div>
+
+    <!-- OCR Config -->
+    <div class="config-card" id="ocrConfigCard" style="display:none">
+      <div class="config-header" id="ocrConfigToggle">
+        <h3>
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;color:var(--text-tertiary)"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          接口与参数
+        </h3>
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="toggle-icon"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+      </div>
+      <div class="config-body">
+        <div class="config-grid">
+          <div class="config-field full">
+            <label>接口地址</label>
+            <input type="text" class="text-input" id="cfgApiUrl" value="https://air-assis-dev.dragonpass.com.cn/skills">
+          </div>
+          <div class="config-field">
+            <label>默认位置</label>
+            <input type="text" class="text-input" id="cfgLocation" value="T3航站楼 安检口">
+          </div>
+          <div class="config-field">
+            <label>运行选项</label>
+            <div class="checkbox-row">
+              <label class="toggle-switch">
+                <input type="checkbox" id="cfgRefreshSession">
+                <span class="toggle-slider"></span>
+              </label>
+              <div>
+                <div class="toggle-label">刷新 Session ID</div>
+                <div class="toggle-desc">每次请求生成新的会话标识</div>
+              </div>
+            </div>
+            <div class="checkbox-row">
+              <label class="toggle-switch">
+                <input type="checkbox" id="cfgEnableProxy">
+                <span class="toggle-slider"></span>
+              </label>
+              <div>
+                <div class="toggle-label">启用代理</div>
+                <div class="toggle-desc">通过系统代理访问接口</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chatbot Config -->
+    <div class="config-card" id="chatbotConfigCard" style="display:none">
+      <div class="config-header" id="chatbotConfigToggle">
+        <h3>
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;color:var(--text-tertiary)"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Chatbot 配置
+        </h3>
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="toggle-icon"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+      </div>
+      <div class="config-body">
+        <div class="config-info-item">
+          <span class="info-label">接口地址:</span>
+          <span class="info-value">由配置文件管理 (config.yaml)</span>
+        </div>
+        <div class="config-info-item">
+          <span class="info-label">用户标识:</span>
+          <span class="info-value">由配置文件管理 (config.yaml)</span>
+        </div>
+        <div style="margin-top: 14px;">
+          <div class="checkbox-row">
+            <label class="toggle-switch">
+              <input type="checkbox" id="cfgChatbotRefreshSession">
+              <span class="toggle-slider"></span>
+            </label>
+            <div>
+              <div class="toggle-label">刷新 Thread ID</div>
+              <div class="toggle-desc">每次请求生成新的会话标识</div>
+            </div>
+          </div>
+          <div class="checkbox-row">
+            <label class="toggle-switch">
+              <input type="checkbox" id="cfgChatbotEnableProxy">
+              <span class="toggle-slider"></span>
+            </label>
+            <div>
+              <div class="toggle-label">启用代理</div>
+              <div class="toggle-desc">通过系统代理访问接口</div>
+            </div>
+          </div>
+          <div style="margin-top: 14px;">
+            <label style="display:block;font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.4px">预期商品名称</label>
+            <input type="text" class="text-input" id="cfgExpectedBundle" placeholder="如：龙腾演出赛事礼宾会籍">
+            <div style="font-size:11px;color:var(--text-tertiary);margin-top:4px">J列比对用，留空则跳过商品名称匹配</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-ghost" id="btnBack1">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5m0 0l5-5m-5 5h12"/></svg>
+        返回
+      </button>
+      <button class="btn btn-primary" id="btnStart">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        开始处理
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 3: Processing -->
+  <div class="section" id="sec3">
+    <div class="section-header">
+      <h2>测试执行中</h2>
+      <p id="processingDesc">系统正在逐行调用接口并评判结果</p>
+    </div>
+
+    <div class="progress-card" id="progressCard">
+      <div class="phase-indicator" id="phaseIndicator" style="display:none">
+        <div class="phase-step" id="phaseOcr">
+          <div class="phase-dot" id="phaseOcrDot"></div>
+          <span>OCR 图片识别</span>
+        </div>
+        <div class="phase-connector" id="phaseConnector"></div>
+        <div class="phase-step" id="phaseTest">
+          <div class="phase-dot" id="phaseTestDot"></div>
+          <span>接口测试评判</span>
+        </div>
+      </div>
+      <!-- Chatbot two-phase -->
+      <div class="phase-indicator" id="chatbotPhaseIndicator" style="display:none">
+        <div class="phase-step" id="phaseChat1">
+          <div class="phase-dot" id="phaseChat1Dot"></div>
+          <span>Chatbot 对话</span>
+        </div>
+        <div class="phase-connector" id="chatPhaseConnector"></div>
+        <div class="phase-step" id="phaseChat2">
+          <div class="phase-dot" id="phaseChat2Dot"></div>
+          <span>意图评判</span>
+        </div>
+      </div>
+      <div class="progress-header">
+        <div class="progress-status">
+          <div class="progress-dot running" id="progressDot"></div>
+          <span id="progressText">准备中</span>
+        </div>
+        <div class="progress-count" id="progressCount">0 / 0</div>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card accent">
+          <div class="stat-val" id="statTotal">0</div>
+          <div class="stat-lbl">总计</div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-val" id="statSuccess">0</div>
+          <div class="stat-lbl">成功</div>
+        </div>
+        <div class="stat-card error">
+          <div class="stat-val" id="statError">0</div>
+          <div class="stat-lbl">失败</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statSkipped">0</div>
+          <div class="stat-lbl">跳过</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="error-banner" id="errorBanner" style="display:none">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+      <span id="errorText"></span>
+    </div>
+
+    <div class="actions" id="processingActions">
+      <button class="btn btn-danger" id="btnCancel">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        取消处理
+      </button>
+    </div>
+
+    <div class="results-card" id="resultsCard" style="display:none">
+      <div class="results-toolbar">
+        <h3>执行结果</h3>
+      </div>
+      <div class="results-table-wrap">
+        <table class="results-table" id="resultsTable">
+          <thead id="resultsHead"></thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="actions" id="completedActions" style="display:none">
+      <button class="btn btn-success" id="btnDownload">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        下载结果文件
+      </button>
+      <button class="btn btn-ghost" id="btnReset">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        重新开始
+      </button>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let currentTaskId = null;
+let pollTimer = null;
+let lastSeen = 0;
+let selectedModule = null; // "ocr" or "chatbot"
+let rowCount = { success: 0, error: 0, skipped: 0, pass: 0, fail: 0 };
+
+// ── Navigation ──
+function setStep(n) {
+  for (let i = 0; i <= 4; i++) {
+    const el = $('step' + i);
+    el.classList.remove('active', 'done', 'pending');
+    if (i < n) el.classList.add('done');
+    else if (i === n) el.classList.add('active');
+    else el.classList.add('pending');
+  }
+  for (let i = 0; i <= 3; i++) {
+    $('sec' + i).classList.toggle('visible', i === n || (i === 3 && n === 4));
+  }
+}
+
+// ── Module Selection ──
+document.querySelectorAll('.module-card').forEach(card => {
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.module-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedModule = card.dataset.module;
+
+    // Update sidebar step descriptions
+    if (selectedModule === 'ocr') {
+      $('step3Desc').textContent = 'OCR识别 + 接口测试评判';
+      $('uploadTitle').textContent = '上传测试文件';
+      $('uploadDesc').textContent = '选择包含测试数据的 Excel 文件，系统将读取其中的请求参数并逐行调用接口';
+    } else {
+      $('step3Desc').textContent = 'Chatbot 对话测试';
+      $('uploadTitle').textContent = '上传测试文件';
+      $('uploadDesc').textContent = '选择包含测试用例的 Excel 文件，系统将读取 C 列用户输入并逐行调用 Chatbot 接口';
+    }
+
+    // Move to upload step
+    setStep(1);
+  });
+});
+
+// ── Upload ──
+const uploadZone = $('uploadZone');
+const fileInput = $('fileInput');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); });
+
+async function handleFile(file) {
+  if (!file.name.match(/\.xlsx?$/i)) { alert('请上传 .xlsx 或 .xls 文件'); return; }
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    const res = await fetch('/api/upload', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (!res.ok) { alert(data.error); return; }
+
+    currentTaskId = data.task_id;
+    uploadZone.classList.add('has-file');
+    $('uploadLabel').textContent = file.name;
+
+    const sizeKB = (file.size / 1024).toFixed(1);
+    $('uploadHint').innerHTML = `<span>${sizeKB} KB</span>`;
+
+    $('uploadIconSvg').innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>';
+
+    $('btnNext').disabled = false;
+  } catch (e) {
+    alert('上传失败: ' + e.message);
+  }
+}
+
+// ── Step navigation ──
+$('btnBack0').addEventListener('click', () => {
+  selectedModule = null;
+  document.querySelectorAll('.module-card').forEach(c => c.classList.remove('selected'));
+  setStep(0);
+});
+$('btnNext').addEventListener('click', () => {
+  // Show the right config panel
+  $('ocrConfigCard').style.display = selectedModule === 'ocr' ? '' : 'none';
+  $('chatbotConfigCard').style.display = selectedModule === 'chatbot' ? '' : 'none';
+  setStep(2);
+});
+$('btnBack1').addEventListener('click', () => { setStep(1); });
+
+// Config toggles
+$('ocrConfigToggle').addEventListener('click', () => {
+  $('ocrConfigCard').classList.toggle('collapsed');
+});
+$('chatbotConfigToggle').addEventListener('click', () => {
+  $('chatbotConfigCard').classList.toggle('collapsed');
+});
+
+// ── Build result table header ──
+function buildTableHeader() {
+  const thead = $('resultsHead');
+  const table = $('resultsTable');
+
+  if (selectedModule === 'ocr') {
+    table.className = 'results-table ocr-table';
+    thead.innerHTML = `<tr>
+      <th>行<span class="resize-handle"></span></th>
+      <th>场景<span class="resize-handle"></span></th>
+      <th>位置<span class="resize-handle"></span></th>
+      <th>状态<span class="resize-handle"></span></th>
+      <th>回复内容(G列)<span class="resize-handle"></span></th>
+      <th>OCR识别(H列)<span class="resize-handle"></span></th>
+      <th>TTFT<span class="resize-handle"></span></th>
+      <th>延迟<span class="resize-handle"></span></th>
+      <th>评判<span class="resize-handle"></span></th>
+      <th>理由<span class="resize-handle"></span></th>
+    </tr>`;
+  } else {
+    table.className = 'results-table chatbot-table';
+    thead.innerHTML = `<tr>
+      <th>行<span class="resize-handle"></span></th>
+      <th>输入<span class="resize-handle"></span></th>
+      <th>回复<span class="resize-handle"></span></th>
+      <th>商品展示<span class="resize-handle"></span></th>
+      <th>意图原因(G)<span class="resize-handle"></span></th>
+      <th>意图判断(H)<span class="resize-handle"></span></th>
+      <th>评判(I)<span class="resize-handle"></span></th>
+      <th>是否通过(J)<span class="resize-handle"></span></th>
+    </tr>`;
+  }
+}
+
+// ── Start ──
+$('btnStart').addEventListener('click', async () => {
+  if (!currentTaskId) return;
+
+  let settings;
+  if (selectedModule === 'ocr') {
+    settings = {
+      task_id: currentTaskId,
+      module: 'ocr',
+      api_url: $('cfgApiUrl').value,
+      default_location: $('cfgLocation').value,
+      refresh_session_id: $('cfgRefreshSession').checked,
+      enable_proxy: $('cfgEnableProxy').checked,
+    };
+  } else {
+    settings = {
+      task_id: currentTaskId,
+      module: 'chatbot',
+      refresh_session_id: $('cfgChatbotRefreshSession').checked,
+      enable_proxy: $('cfgChatbotEnableProxy').checked,
+      expected_bundle_name: $('cfgExpectedBundle').value.trim(),
+    };
+  }
+
+  try {
+    const res = await fetch('/api/start', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(settings) });
+    const data = await res.json();
+    if (!res.ok) { alert(data.error); return; }
+
+    setStep(3);
+    rowCount = { success: 0, error: 0, skipped: 0, pass: 0, fail: 0 };
+    $('resultsBody').innerHTML = '';
+    buildTableHeader();
+    $('resultsCard').style.display = '';
+    $('errorBanner').style.display = 'none';
+    $('completedActions').style.display = 'none';
+    $('processingActions').style.display = '';
+
+    // Phase indicator
+    if (selectedModule === 'ocr') {
+      $('phaseIndicator').style.display = '';
+      $('chatbotPhaseIndicator').style.display = 'none';
+      $('phaseOcr').className = 'phase-step';
+      $('phaseTest').className = 'phase-step';
+      $('phaseConnector').className = 'phase-connector';
+    } else {
+      $('phaseIndicator').style.display = 'none';
+      $('chatbotPhaseIndicator').style.display = '';
+      $('phaseChat1').className = 'phase-step active';
+      $('phaseChat2').className = 'phase-step';
+      $('chatPhaseConnector').className = 'phase-connector';
+    }
+
+    // Sidebar footer labels
+    $('sidebarPassLabel').textContent = '通过';
+    $('sidebarFailLabel').textContent = '不通过';
+
+    lastSeen = 0;
+    startPolling();
+  } catch (e) {
+    alert('启动失败: ' + e.message);
+  }
+});
+
+// ── Cancel ──
+$('btnCancel').addEventListener('click', async () => {
+  if (!currentTaskId) return;
+  $('btnCancel').disabled = true;
+  await fetch('/api/cancel/' + currentTaskId, { method: 'POST' });
+});
+
+// ── Download / Reset ──
+$('btnDownload').addEventListener('click', () => {
+  if (currentTaskId) window.open('/api/download/' + currentTaskId, '_blank');
+});
+
+$('btnReset').addEventListener('click', () => {
+  currentTaskId = null;
+  selectedModule = null;
+  uploadZone.classList.remove('has-file');
+  $('uploadLabel').textContent = '点击上传或拖拽文件到此处';
+  $('uploadHint').textContent = '支持 .xlsx / .xls 格式';
+  $('uploadIconSvg').innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>';
+  $('btnNext').disabled = true;
+  $('resultsBody').innerHTML = '';
+  $('resultsHead').innerHTML = '';
+  $('phaseIndicator').style.display = 'none';
+  $('chatbotPhaseIndicator').style.display = 'none';
+  $('phaseOcr').className = 'phase-step';
+  $('phaseTest').className = 'phase-step';
+  $('phaseConnector').className = 'phase-connector';
+  $('phaseChat1').className = 'phase-step';
+  $('phaseChat2').className = 'phase-step';
+  $('chatPhaseConnector').className = 'phase-connector';
+  $('sidebarPass').textContent = '-';
+  $('sidebarFail').textContent = '-';
+  $('sidebarPassLabel').textContent = '通过';
+  $('sidebarFailLabel').textContent = '不通过';
+  document.querySelectorAll('.module-card').forEach(c => c.classList.remove('selected'));
+  setStep(0);
+});
+
+// ── Polling ──
+function startPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollStatus, 1500);
+}
+
+function stopPolling() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+
+async function pollStatus() {
+  if (!currentTaskId) return;
+
+  try {
+    const res = await fetch('/api/status/' + currentTaskId + '?last_seen=' + lastSeen);
+    const data = await res.json();
+
+    const phase = data.phase;
+    const module = data.module || selectedModule;
+
+    // ── Phase indicator (OCR) ──
+    if (module === 'ocr' && (phase === 'ocr' || phase === 'testing' || phase === 'completed')) {
+      $('phaseIndicator').style.display = '';
+      if (phase === 'ocr') {
+        $('phaseOcr').className = 'phase-step active';
+        $('phaseTest').className = 'phase-step';
+        $('phaseConnector').className = 'phase-connector';
+      } else if (phase === 'testing') {
+        $('phaseOcr').className = 'phase-step done';
+        $('phaseTest').className = 'phase-step active';
+        $('phaseConnector').className = 'phase-connector done';
+      } else if (phase === 'completed') {
+        $('phaseOcr').className = 'phase-step done';
+        $('phaseTest').className = 'phase-step done';
+        $('phaseConnector').className = 'phase-connector done';
+      }
+    }
+
+    // ── Phase indicator (Chatbot) ──
+    if (module === 'chatbot') {
+      if (phase === 'chatbot') {
+        $('phaseChat1').className = 'phase-step active';
+        $('phaseChat2').className = 'phase-step';
+        $('chatPhaseConnector').className = 'phase-connector';
+      } else if (phase === 'intent_eval') {
+        $('phaseChat1').className = 'phase-step done';
+        $('phaseChat2').className = 'phase-step active';
+        $('chatPhaseConnector').className = 'phase-connector done';
+      } else if (phase === 'completed') {
+        $('phaseChat1').className = 'phase-step done';
+        $('phaseChat2').className = 'phase-step done';
+        $('chatPhaseConnector').className = 'phase-connector done';
+      }
+    }
+
+    // ── Progress bar and stats ──
+    if (module === 'ocr' && phase === 'ocr') {
+      const ocrTotal = data.ocr_total || 0;
+      const ocrProcessed = data.ocr_processed || 0;
+      const ocrPct = ocrTotal > 0 ? Math.round(ocrProcessed / ocrTotal * 100) : 0;
+
+      $('progressFill').style.width = ocrPct + '%';
+      $('progressCount').textContent = ocrProcessed + ' / ' + ocrTotal;
+      $('progressText').textContent = 'OCR 识别中';
+      $('statTotal').textContent = ocrTotal;
+      $('statSuccess').textContent = data.ocr_success || 0;
+      $('statError').textContent = data.ocr_fail || 0;
+      $('statSkipped').textContent = ocrProcessed - (data.ocr_success || 0) - (data.ocr_fail || 0);
+    } else if (module === 'chatbot' && phase === 'intent_eval') {
+      const intentTotal = data.intent_total || 0;
+      const intentProcessed = data.intent_processed || 0;
+      const intentPct = intentTotal > 0 ? Math.round(intentProcessed / intentTotal * 100) : 0;
+
+      $('progressFill').style.width = intentPct + '%';
+      $('progressCount').textContent = intentProcessed + ' / ' + intentTotal;
+      $('progressText').textContent = '意图评判中';
+      $('statTotal').textContent = intentTotal;
+      $('statSuccess').textContent = data.intent_pass || 0;
+      $('statError').textContent = data.intent_fail || 0;
+      $('statSkipped').textContent = intentProcessed - (data.intent_pass || 0) - (data.intent_fail || 0);
+    } else {
+      const total = data.total || 0;
+      const processed = data.processed || 0;
+      const pct = total > 0 ? Math.round(processed / total * 100) : 0;
+
+      $('progressFill').style.width = pct + '%';
+      $('progressCount').textContent = processed + ' / ' + total;
+      $('statTotal').textContent = total;
+
+      if (module === 'chatbot') {
+        $('statSuccess').textContent = data.success || 0;
+        $('statError').textContent = data.fail || 0;
+        $('statSkipped').textContent = processed - (data.success || 0) - (data.fail || 0);
+      }
+    }
+
+    if (data.status === 'completed') {
+      $('progressFill').style.width = '100%';
+      $('progressFill').classList.add('done');
+      $('progressDot').classList.remove('running');
+      $('progressDot').classList.add('done');
+      $('progressText').textContent = '处理完成';
+      $('processingActions').style.display = 'none';
+      $('completedActions').style.display = '';
+      if (module === 'chatbot') {
+        $('phaseChat1').className = 'phase-step done';
+        $('phaseChat2').className = 'phase-step done';
+        $('chatPhaseConnector').className = 'phase-connector done';
+      }
+      setStep(4);
+      stopPolling();
+    } else if (data.status === 'error') {
+      $('progressFill').classList.add('error');
+      $('progressDot').classList.remove('running');
+      $('progressDot').classList.add('error');
+      $('progressText').textContent = '处理出错';
+      $('errorText').textContent = data.error || '未知错误';
+      $('errorBanner').style.display = '';
+      $('processingActions').style.display = 'none';
+      $('completedActions').style.display = '';
+      $('btnDownload').style.display = data.output_file ? '' : 'none';
+      stopPolling();
+    } else if (data.status === 'cancelled') {
+      $('progressDot').classList.remove('running');
+      $('progressText').textContent = '已取消';
+      $('processingActions').style.display = 'none';
+      $('completedActions').style.display = '';
+      $('btnDownload').style.display = data.output_file ? '' : 'none';
+      stopPolling();
+    } else if (phase === 'chatbot') {
+      $('progressText').textContent = 'Chatbot 对话中';
+    } else if (phase === 'intent_eval') {
+      $('progressText').textContent = '意图评判中';
+    } else if (module !== 'ocr' || phase !== 'ocr') {
+      $('progressText').textContent = '测试中';
+    }
+
+    // ── New rows ──
+    if (data.rows && data.rows.length > 0) {
+      const tbody = $('resultsBody');
+
+      for (const row of data.rows) {
+        if (row.status === 'success') rowCount.success++;
+        else if (row.status === 'error') rowCount.error++;
+        else rowCount.skipped++;
+
+        if (module === 'ocr') {
+          if (row.conclusion === '通过') rowCount.pass++;
+          else if (row.conclusion && row.conclusion !== '评判异常') rowCount.fail++;
+        }
+
+        $('statSuccess').textContent = module === 'chatbot' ? (data.success || rowCount.success) : rowCount.success;
+        $('statError').textContent = module === 'chatbot' ? (data.fail || rowCount.error) : rowCount.error;
+        $('statSkipped').textContent = rowCount.skipped;
+
+        if (module === 'ocr') {
+          $('sidebarPass').textContent = rowCount.pass || '-';
+          $('sidebarFail').textContent = rowCount.fail || '-';
+        } else {
+          $('sidebarPass').textContent = data.intent_pass || '-';
+          $('sidebarFail').textContent = data.intent_fail || '-';
+        }
+
+        const tr = document.createElement('tr');
+
+        if (module === 'ocr') {
+          let statusHtml = '';
+          if (row.status === 'success') statusHtml = '<span class="badge badge-success"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>成功</span>';
+          else if (row.status === 'error') statusHtml = '<span class="badge badge-error"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>失败</span>';
+          else statusHtml = '<span class="badge badge-muted">跳过</span>';
+
+          let conclusionHtml = '-';
+          if (row.conclusion === '通过') conclusionHtml = '<span class="badge badge-pass">通过</span>';
+          else if (row.conclusion === '不通过') conclusionHtml = '<span class="badge badge-fail">不通过</span>';
+          else if (row.conclusion === '评判异常') conclusionHtml = '<span class="badge badge-warn">异常</span>';
+
+          tr.innerHTML = `
+            <td><span class="row-num">${row.row}</span></td>
+            <td>${esc(row.scene || '-')}</td>
+            <td>${esc(row.location || '-')}</td>
+            <td>${statusHtml}</td>
+            <td><div class="cell-response">${esc(row.response || row.message || '-')}</div></td>
+            <td><div class="cell-ocr">${esc(row.ocr_result || '-')}</div></td>
+            <td><span class="cell-mono">${row.ttft !== undefined && row.ttft !== '' ? row.ttft + 's' : '-'}</span></td>
+            <td><span class="cell-mono">${row.latency !== undefined && row.latency !== '' ? row.latency + 's' : '-'}</span></td>
+            <td>${conclusionHtml}</td>
+            <td><div class="cell-reason">${esc(row.reason || '-')}</div></td>
+          `;
+        } else {
+          // Chatbot row
+          let intentConclusionHtml = '-';
+          if (row.intent_conclusion === '通过') intentConclusionHtml = '<span class="badge badge-pass">通过</span>';
+          else if (row.intent_conclusion === '不通过') intentConclusionHtml = '<span class="badge badge-fail">不通过</span>';
+          else if (row.intent_conclusion === '评判异常') intentConclusionHtml = '<span class="badge badge-warn">异常</span>';
+
+          let finalHtml = '-';
+          if (row.final_conclusion === '是') finalHtml = '<span class="badge badge-pass">是</span>';
+          else if (row.final_conclusion === '否') finalHtml = '<span class="badge badge-fail">否</span>';
+
+          tr.innerHTML = `
+            <td><span class="row-num">${row.row}</span></td>
+            <td><div class="cell-response">${esc(row.input || '-')}</div></td>
+            <td><div class="cell-response">${esc(row.response || row.message || '-')}</div></td>
+            <td><div class="cell-bundle">${esc(row.bundle || '-')}</div></td>
+            <td><div class="cell-reason">${esc(row.reason || '-')}</div></td>
+            <td><div class="cell-ocr">${esc(row.intent_reason || '-')}</div></td>
+            <td>${intentConclusionHtml}</td>
+            <td>${finalHtml}</td>
+          `;
+        }
+
+        tbody.appendChild(tr);
+      }
+      lastSeen = data.last_seen;
+    }
+
+  } catch (e) {
+    console.error('轮询失败:', e);
+  }
+}
+
+function esc(str) {
+  const d = document.createElement('div');
+  d.textContent = String(str);
+  return d.innerHTML;
+}
+
+// ── Resizable columns ──
+document.addEventListener('mousedown', function(e) {
+  const handle = e.target.closest('.resize-handle');
+  if (!handle) return;
+  e.preventDefault();
+  const th = handle.parentElement;
+  const startX = e.pageX;
+  const startWidth = th.offsetWidth;
+  function onMove(ev) {
+    const newWidth = Math.max(40, startWidth + ev.pageX - startX);
+    th.style.width = newWidth + 'px';
+    th.style.minWidth = newWidth + 'px';
+  }
+  function onUp() {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+  }
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+});
+</script>
+</body>
+</html>
